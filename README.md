@@ -5,14 +5,17 @@ An intelligent Chrome extension that automatically fills online forms using your
 ## Features
 
 ✨ **One-Click Auto-Fill** - Automatically detect and fill form fields on any webpage
+🧠 **Smart Data Extraction** - Paste any text and AI extracts structured information automatically
 💾 **Smart Data Storage** - Store your personal information securely in Chrome's local storage
 🤖 **AI Chatbot** - Query and update your data using natural language conversations
-🎯 **Intelligent Field Matching** - Advanced algorithm to match your data with form fields
+🎯 **Intelligent Field Matching** - Advanced algorithm to match your data with form fields including dropdowns and radio buttons
+📋 **Smart Dropdown Selection** - Automatically selects the best matching options in dropdown menus
 🎨 **Beautiful Interface** - Clean, modern popup design with easy navigation
 
 ## What's Included
 
 - **Auto-Fill Tab**: One-click button to fill forms on the current page
+- **Smart Extract Tab**: Paste any text (resume, bio, email signature) and AI extracts structured data automatically
 - **My Data Tab**: Manage your personal information (name, email, phone, address, etc.)
 - **AI Chat Tab**: Chat with the AI to query or update your stored data
 
@@ -55,7 +58,22 @@ The chatbot feature requires a backend server to communicate with OpenAI.
 3. Click "Fill Current Form" button
 4. Watch as your information automatically populates the form fields!
 
-### 3. Chat with Your Data
+### 3. Smart Extract from Text
+
+1. Go to the "Smart Extract" tab
+2. Paste any text containing your information (resume, business card, email signature, bio, etc.)
+3. Click "Extract Data"
+4. AI automatically extracts and saves your information
+5. View generated Q&A about your data
+
+The Smart Extract feature:
+- Intelligently parses unstructured text
+- Extracts personal information automatically
+- Merges with existing data (preserves what you already have)
+- Generates common questions and answers based on your data
+- Shows you exactly which fields were updated
+
+### 4. Chat with Your Data
 
 1. Go to the "AI Chat" tab
 2. Ask questions like:
@@ -90,12 +108,21 @@ The extension uses intelligent pattern matching to identify form fields on any w
 - Aria labels
 - Autocomplete attributes
 
-### Field Matching
+### Field Matching & Smart Selection
 When you click "Fill Current Form", the extension:
-1. Scans all input fields on the page
+1. Scans all input fields, dropdowns, and radio buttons on the page
 2. Matches them with your stored data using smart algorithms
-3. Fills in the appropriate values
-4. Highlights filled fields with a brief animation
+3. For **dropdowns**: Uses fuzzy matching, partial text matching, and state abbreviations
+4. For **radio buttons**: Intelligently selects based on labels and values
+5. For **text inputs**: Fills in the appropriate values
+6. Highlights filled fields with a brief animation
+
+### Smart Data Extraction
+The Smart Extract feature uses OpenAI's GPT-4o-mini to:
+- Parse unstructured text (resumes, bios, email signatures)
+- Extract structured personal information
+- Generate common questions and answers about your data
+- Merge extracted data with existing information (no data loss)
 
 ### AI Chatbot
 The chatbot uses OpenAI's GPT-4o-mini model to:

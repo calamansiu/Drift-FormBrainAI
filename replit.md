@@ -8,13 +8,15 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
 ### Components
 1. **Chrome Extension** (Manifest V3)
    - `manifest.json`: Extension configuration
-   - `popup.html/js`: User interface for data management and chatbot
-   - `content.js`: Form detection and auto-fill logic
+   - `popup.html/js`: User interface with 4 tabs (Auto-Fill, Smart Extract, My Data, AI Chat)
+   - `content.js`: Form detection, auto-fill logic with smart dropdown/radio support
    - `background.js`: Service worker for message handling
    - `styles.css`: Modern, gradient-based UI styling
 
 2. **Backend Server** (Node.js + Express)
-   - `server.js`: API endpoint for chatbot functionality
+   - `server.js`: API endpoints for chatbot and data extraction
+   - `/chat`: Conversational data queries and updates
+   - `/extract`: LLM-powered data extraction with Q&A generation
    - Integrates with OpenAI GPT-4o-mini
    - Runs on port 3000
 
@@ -29,6 +31,10 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
 - Implemented backend chatbot server with OpenAI integration
 - Added intelligent form field detection and matching
 - Designed modern UI with tab-based navigation
+- **NEW**: Added Smart Extract tab for AI-powered data extraction from unstructured text
+- **NEW**: Enhanced dropdown and radio button auto-fill with fuzzy matching
+- **NEW**: Added Q&A generation based on extracted data
+- **NEW**: Implemented smart merge logic to preserve existing data during extraction
 
 ## Configuration
 
@@ -57,11 +63,16 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
 
 ## Key Features
 - One-click form auto-fill
-- Intelligent field matching algorithm
+- Smart data extraction from unstructured text (resumes, bios, email signatures)
+- Intelligent field matching with fuzzy search for dropdowns
+- Radio button auto-selection based on labels
+- State abbreviation conversion (e.g., California → CA)
 - AI chatbot for data queries and updates
+- Q&A generation from extracted data
+- Smart merge logic (preserves existing data)
 - Visual feedback with field highlighting
 - Secure local data storage
-- Modern gradient UI design
+- Modern gradient UI design with 4 tabs
 
 ## Future Enhancements
 - Multiple user profiles
