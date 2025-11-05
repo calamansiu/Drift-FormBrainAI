@@ -1,0 +1,25 @@
+{
+  "name": "ai-form-filler-extension",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "chrome-extension",
+    "form-filler",
+    "ai",
+    "chatbot",
+    "openai"
+  ],
+  "author": "",
+  "license": "MIT",
+  "description": "AI-powered Chrome extension for auto-filling forms with chatbot interface",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "openai": "^6.8.1"
+  }
+}
