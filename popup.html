@@ -14,6 +14,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="autofill">Auto-Fill</button>
+      <button class="tab-btn" data-tab="extract">Smart Extract</button>
       <button class="tab-btn" data-tab="data">My Data</button>
       <button class="tab-btn" data-tab="chat">AI Chat</button>
     </div>
@@ -27,6 +28,29 @@
         <p class="help-text">Click to auto-fill the form on the current page</p>
       </div>
       <div id="fill-status" class="status-message"></div>
+    </div>
+
+    <div id="extract-tab" class="tab-content">
+      <div class="extract-container">
+        <h3>Smart Data Extraction</h3>
+        <p class="help-text">Paste any text (resume, bio, email signature, etc.) and AI will extract structured information</p>
+        <textarea id="data-dump" placeholder="Paste your text here... 
+
+Example:
+John Smith
+Software Engineer at Google
+john.smith@gmail.com
++1 (555) 123-4567
+1234 Market Street, San Francisco, CA 94103"></textarea>
+        <button id="extract-btn" class="primary-btn">
+          <span class="btn-icon">🧠</span>
+          Extract Data
+        </button>
+        <div id="extract-status" class="status-message"></div>
+        <div id="extracted-results" class="extracted-results">
+          <div id="qa-section" class="qa-section"></div>
+        </div>
+      </div>
     </div>
 
     <div id="data-tab" class="tab-content">

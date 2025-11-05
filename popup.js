@@ -9,6 +9,10 @@ const chatInput = document.getElementById('chat-input');
 const sendChatBtn = document.getElementById('send-chat-btn');
 const chatMessages = document.getElementById('chat-messages');
 const fillStatus = document.getElementById('fill-status');
+const extractBtn = document.getElementById('extract-btn');
+const dataDump = document.getElementById('data-dump');
+const extractStatus = document.getElementById('extract-status');
+const qaSection = document.getElementById('qa-section');
 
 tabs.forEach(tab => {
   tab.addEventListener('click', () => {
@@ -147,9 +151,108 @@ function addChatMessage(text, sender) {
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+async function extractDataFromText() {
+  const textData = dataDump.value.trim();
+  
+  if (!textData) {
+    showExtractStatus('Please paste some text to extract data from.', 'error');
+    return;
+  }
+  
+  extractBtn.disabled = true;
+  extractBtn.textContent = 'Extracting...';
+  showExtractStatus('Processing your text with AI...', 'success');
+  qaSection.innerHTML = '';
+  
+  try {
+    const response = await fetch('http://localhost:3000/extract', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ textData: textData })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to extract data');
+    }
+    
+    const result = await response.json();
+    
+    if (result.extractedData) {
+      const existingResult = await chrome.storage.local.get([STORAGE_KEY]);
+      const existingData = existingResult[STORAGE_KEY] || {};
+      
+      const mergedData = { ...existingData };
+      const updatedFields = [];
+      
+      for (const [key, value] of Object.entries(result.extractedData)) {
+        if (value && value.toString().trim() !== '') {
+          const existingValue = existingData[key];
+          if (existingValue !== value) {
+            mergedData[key] = value;
+            updatedFields.push(key);
+          }
+        }
+      }
+      
+      await chrome.storage.local.set({ [STORAGE_KEY]: mergedData });
+      await loadStoredData();
+      
+      const previewDiv = document.createElement('div');
+      previewDiv.className = 'extracted-data-preview';
+      if (updatedFields.length > 0) {
+        previewDiv.innerHTML = `
+          <h4>✅ Data Extracted & Saved!</h4>
+          <p>Updated ${updatedFields.length} field(s): ${updatedFields.join(', ')}</p>
+          <p>Your existing data has been preserved.</p>
+        `;
+      } else {
+        previewDiv.innerHTML = `
+          <h4>✅ Extraction Complete!</h4>
+          <p>No new data found or all fields already match.</p>
+          <p>Your existing data remains unchanged.</p>
+        `;
+      }
+      qaSection.appendChild(previewDiv);
+    }
+    
+    if (result.questions && result.questions.length > 0) {
+      result.questions.forEach(qa => {
+        const qaItem = document.createElement('div');
+        qaItem.className = 'qa-item';
+        qaItem.innerHTML = `
+          <div class="qa-question">Q: ${qa.question}</div>
+          <div class="qa-answer">A: ${qa.answer}</div>
+        `;
+        qaSection.appendChild(qaItem);
+      });
+    }
+    
+    showExtractStatus('Data extracted successfully!', 'success');
+  } catch (error) {
+    console.error('Extract error:', error);
+    showExtractStatus('Error extracting data. Make sure the backend server is running.', 'error');
+  } finally {
+    extractBtn.disabled = false;
+    extractBtn.innerHTML = '<span class="btn-icon">🧠</span> Extract Data';
+  }
+}
+
+function showExtractStatus(message, type) {
+  extractStatus.textContent = message;
+  extractStatus.className = `status-message ${type}`;
+  extractStatus.style.display = 'block';
+  setTimeout(() => {
+    extractStatus.style.display = 'none';
+    extractStatus.className = 'status-message';
+  }, 5000);
+}
+
 fillFormBtn.addEventListener('click', fillCurrentForm);
 saveDataBtn.addEventListener('click', saveData);
 sendChatBtn.addEventListener('click', sendChatMessage);
+extractBtn.addEventListener('click', extractDataFromText);
 
 chatInput.addEventListener('keypress', (e) => {
   if (e.key === 'Enter' && !sendChatBtn.disabled) {

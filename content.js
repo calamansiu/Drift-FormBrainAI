@@ -49,13 +49,66 @@ function fillFormFields(data) {
           
           if (input.tagName === 'SELECT') {
             const options = Array.from(input.options);
-            const matchingOption = options.find(opt => 
-              opt.value.toLowerCase() === value.toLowerCase() || 
-              opt.text.toLowerCase() === value.toLowerCase()
+            const userValue = value.toLowerCase();
+            
+            let matchingOption = options.find(opt => 
+              opt.value.toLowerCase() === userValue || 
+              opt.text.toLowerCase() === userValue
             );
+            
+            if (!matchingOption) {
+              matchingOption = options.find(opt => 
+                opt.value.toLowerCase().includes(userValue) || 
+                userValue.includes(opt.value.toLowerCase()) ||
+                opt.text.toLowerCase().includes(userValue) || 
+                userValue.includes(opt.text.toLowerCase())
+              );
+            }
+            
+            if (!matchingOption && dataKey === 'state') {
+              const stateAbbreviations = {
+                'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'california': 'CA',
+                'colorado': 'CO', 'connecticut': 'CT', 'delaware': 'DE', 'florida': 'FL', 'georgia': 'GA',
+                'hawaii': 'HI', 'idaho': 'ID', 'illinois': 'IL', 'indiana': 'IN', 'iowa': 'IA',
+                'kansas': 'KS', 'kentucky': 'KY', 'louisiana': 'LA', 'maine': 'ME', 'maryland': 'MD',
+                'massachusetts': 'MA', 'michigan': 'MI', 'minnesota': 'MN', 'mississippi': 'MS', 'missouri': 'MO',
+                'montana': 'MT', 'nebraska': 'NE', 'nevada': 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+                'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', 'ohio': 'OH',
+                'oklahoma': 'OK', 'oregon': 'OR', 'pennsylvania': 'PA', 'rhode island': 'RI', 'south carolina': 'SC',
+                'south dakota': 'SD', 'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT',
+                'virginia': 'VA', 'washington': 'WA', 'west virginia': 'WV', 'wisconsin': 'WI', 'wyoming': 'WY'
+              };
+              const abbrev = stateAbbreviations[userValue] || value.toUpperCase();
+              matchingOption = options.find(opt => 
+                opt.value.toUpperCase() === abbrev || 
+                opt.text.toUpperCase() === abbrev
+              );
+            }
+            
             if (matchingOption) {
               input.value = matchingOption.value;
               filledCount++;
+            }
+          } else if (input.type === 'radio') {
+            const radioGroup = document.querySelectorAll(`input[name="${input.name}"][type="radio"]`);
+            let matchedRadio = null;
+            
+            radioGroup.forEach(radio => {
+              const radioValue = (radio.value || '').toLowerCase();
+              const radioLabel = radio.labels?.[0]?.textContent?.toLowerCase() || '';
+              const userValue = value.toLowerCase();
+              
+              if (radioValue === userValue || radioLabel.includes(userValue) || userValue.includes(radioLabel)) {
+                matchedRadio = radio;
+              }
+            });
+            
+            if (matchedRadio) {
+              matchedRadio.checked = true;
+              matchedRadio.dispatchEvent(new Event('change', { bubbles: true }));
+              highlightField(matchedRadio);
+              filledCount++;
+              return;
             }
           } else {
             input.value = value;
