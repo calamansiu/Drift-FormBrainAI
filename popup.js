@@ -6,6 +6,7 @@ const tabContents = document.querySelectorAll('.tab-content');
 const fillFormBtn = document.getElementById('fill-form-btn');
 const saveDataBtn = document.getElementById('save-data-btn');
 const fillStatus = document.getElementById('fill-status');
+const dataStatus = document.getElementById('data-status');
 const extractBtn = document.getElementById('extract-btn');
 const dataDump = document.getElementById('data-dump');
 const extractStatus = document.getElementById('extract-status');
@@ -58,7 +59,7 @@ async function saveData() {
   };
   
   await chrome.storage.local.set({ [STORAGE_KEY]: data });
-  showStatus('Data saved successfully!', 'success');
+  showDataStatus('Data saved successfully!', 'success');
 }
 
 function showStatus(message, type) {
@@ -180,7 +181,7 @@ async function extractDataFromText() {
         btn.addEventListener('click', async (e) => {
           const question = decodeURIComponent(e.target.dataset.question);
           const answer = decodeURIComponent(e.target.dataset.answer);
-          await addCustomQA(question, answer);
+          await addCustomQA(question, answer, true);
           e.target.textContent = 'Saved!';
           e.target.disabled = true;
         });
@@ -205,6 +206,16 @@ function showExtractStatus(message, type) {
     extractStatus.style.display = 'none';
     extractStatus.className = 'status-message';
   }, 5000);
+}
+
+function showDataStatus(message, type) {
+  dataStatus.textContent = message;
+  dataStatus.className = `status-message ${type}`;
+  dataStatus.style.display = 'block';
+  setTimeout(() => {
+    dataStatus.style.display = 'none';
+    dataStatus.className = 'status-message';
+  }, 3000);
 }
 
 async function loadCustomQA() {
@@ -242,9 +253,13 @@ function renderCustomQAList(qaList) {
   });
 }
 
-async function addCustomQA(question, answer) {
+async function addCustomQA(question, answer, fromExtract = false) {
   if (!question || !answer) {
-    showExtractStatus('Please enter both a question and answer.', 'error');
+    if (fromExtract) {
+      showExtractStatus('Please enter both a question and answer.', 'error');
+    } else {
+      showDataStatus('Please enter both a question and answer.', 'error');
+    }
     return;
   }
   
@@ -256,10 +271,11 @@ async function addCustomQA(question, answer) {
   await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
   await loadCustomQA();
   
-  newQuestionInput.value = '';
-  newAnswerInput.value = '';
-  
-  showExtractStatus('Q&A pair added successfully!', 'success');
+  if (!fromExtract) {
+    newQuestionInput.value = '';
+    newAnswerInput.value = '';
+    showDataStatus('Q&A pair added!', 'success');
+  }
 }
 
 async function deleteCustomQA(index) {
@@ -271,7 +287,7 @@ async function deleteCustomQA(index) {
   await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
   await loadCustomQA();
   
-  showExtractStatus('Q&A pair deleted.', 'success');
+  showDataStatus('Q&A pair deleted.', 'success');
 }
 
 function handleAddQA() {
