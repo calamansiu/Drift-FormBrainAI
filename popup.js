@@ -1,5 +1,4 @@
-const STORAGE_KEY = 'formFillerData';
-const QA_STORAGE_KEY = 'formFillerQA';
+const API_BASE = 'https://7430a1c8-d482-4374-a918-7ca01cc0b438-00-2wve1lsjoogvt.worf.replit.dev';
 
 const tabs = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
@@ -29,19 +28,24 @@ tabs.forEach(tab => {
 });
 
 async function loadStoredData() {
-  const result = await chrome.storage.local.get([STORAGE_KEY]);
-  const data = result[STORAGE_KEY] || {};
-  
-  document.getElementById('full-name').value = data.fullName || '';
-  document.getElementById('email').value = data.email || '';
-  document.getElementById('phone').value = data.phone || '';
-  document.getElementById('address').value = data.address || '';
-  document.getElementById('city').value = data.city || '';
-  document.getElementById('state').value = data.state || '';
-  document.getElementById('zip').value = data.zip || '';
-  document.getElementById('country').value = data.country || '';
-  document.getElementById('company').value = data.company || '';
-  document.getElementById('job-title').value = data.jobTitle || '';
+  try {
+    const response = await fetch(`${API_BASE}/api/user-data`);
+    if (!response.ok) throw new Error('Failed to load data');
+    const data = await response.json();
+    
+    document.getElementById('full-name').value = data.fullName || '';
+    document.getElementById('email').value = data.email || '';
+    document.getElementById('phone').value = data.phone || '';
+    document.getElementById('address').value = data.address || '';
+    document.getElementById('city').value = data.city || '';
+    document.getElementById('state').value = data.state || '';
+    document.getElementById('zip').value = data.zip || '';
+    document.getElementById('country').value = data.country || '';
+    document.getElementById('company').value = data.company || '';
+    document.getElementById('job-title').value = data.jobTitle || '';
+  } catch (error) {
+    console.error('Error loading data:', error);
+  }
 }
 
 async function saveData() {
@@ -58,8 +62,19 @@ async function saveData() {
     jobTitle: document.getElementById('job-title').value
   };
   
-  await chrome.storage.local.set({ [STORAGE_KEY]: data });
-  showDataStatus('Data saved successfully!', 'success');
+  try {
+    const response = await fetch(`${API_BASE}/api/user-data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    
+    if (!response.ok) throw new Error('Failed to save data');
+    showDataStatus('Data saved successfully!', 'success');
+  } catch (error) {
+    console.error('Error saving data:', error);
+    showDataStatus('Error saving data. Please try again.', 'error');
+  }
 }
 
 function showStatus(message, type) {
@@ -76,8 +91,9 @@ async function fillCurrentForm() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     
-    const result = await chrome.storage.local.get([STORAGE_KEY]);
-    const data = result[STORAGE_KEY];
+    const response = await fetch(`${API_BASE}/api/user-data`);
+    if (!response.ok) throw new Error('Failed to fetch data');
+    const data = await response.json();
     
     if (!data || Object.keys(data).length === 0) {
       showStatus('No data stored. Please add your information first.', 'error');
@@ -110,7 +126,7 @@ async function extractDataFromText() {
   qaSection.innerHTML = '';
   
   try {
-    const response = await fetch('http://localhost:3000/extract', {
+    const response = await fetch(`${API_BASE}/extract`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -119,53 +135,25 @@ async function extractDataFromText() {
     });
     
     if (!response.ok) {
-      throw new Error('Failed to extract data');
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to extract data');
     }
     
     const result = await response.json();
     
     if (result.extractedData) {
-      const existingResult = await chrome.storage.local.get([STORAGE_KEY]);
-      const existingData = existingResult[STORAGE_KEY] || {};
-      
-      const mergedData = { ...existingData };
-      const updatedFields = [];
-      
-      for (const [key, value] of Object.entries(result.extractedData)) {
-        if (value && value.toString().trim() !== '') {
-          const existingValue = existingData[key];
-          if (existingValue !== value) {
-            mergedData[key] = value;
-            updatedFields.push(key);
-          }
-        }
-      }
-      
-      await chrome.storage.local.set({ [STORAGE_KEY]: mergedData });
       await loadStoredData();
       
       const previewDiv = document.createElement('div');
       previewDiv.className = 'extracted-data-preview';
-      if (updatedFields.length > 0) {
-        previewDiv.innerHTML = `
-          <h4>Data Extracted & Saved!</h4>
-          <p>Updated ${updatedFields.length} field(s): ${updatedFields.join(', ')}</p>
-          <p>Your existing data has been preserved.</p>
-        `;
-      } else {
-        previewDiv.innerHTML = `
-          <h4>Extraction Complete!</h4>
-          <p>No new data found or all fields already match.</p>
-          <p>Your existing data remains unchanged.</p>
-        `;
-      }
+      previewDiv.innerHTML = `
+        <h4>Data Extracted & Saved!</h4>
+        <p>Your data has been updated in the database.</p>
+      `;
       qaSection.appendChild(previewDiv);
     }
     
     if (result.questions && result.questions.length > 0) {
-      const qaResult = await chrome.storage.local.get([QA_STORAGE_KEY]);
-      const existingQA = qaResult[QA_STORAGE_KEY] || [];
-      
       result.questions.forEach(qa => {
         const qaItem = document.createElement('div');
         qaItem.className = 'qa-item';
@@ -191,7 +179,7 @@ async function extractDataFromText() {
     showExtractStatus('Data extracted successfully!', 'success');
   } catch (error) {
     console.error('Extract error:', error);
-    showExtractStatus('Error extracting data. Make sure the backend server is running.', 'error');
+    showExtractStatus(error.message || 'Error extracting data. Make sure the backend server is running.', 'error');
   } finally {
     extractBtn.disabled = false;
     extractBtn.innerHTML = '<span class="btn-icon">🧠</span> Extract Data';
@@ -219,9 +207,15 @@ function showDataStatus(message, type) {
 }
 
 async function loadCustomQA() {
-  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
-  const qaList = result[QA_STORAGE_KEY] || [];
-  renderCustomQAList(qaList);
+  try {
+    const response = await fetch(`${API_BASE}/api/qa-pairs`);
+    if (!response.ok) throw new Error('Failed to load Q&A pairs');
+    const qaList = await response.json();
+    renderCustomQAList(qaList);
+  } catch (error) {
+    console.error('Error loading Q&A pairs:', error);
+    customQaList.innerHTML = '<p class="empty-qa-message">Error loading Q&A pairs.</p>';
+  }
 }
 
 function renderCustomQAList(qaList) {
@@ -232,7 +226,7 @@ function renderCustomQAList(qaList) {
     return;
   }
   
-  qaList.forEach((qa, index) => {
+  qaList.forEach((qa) => {
     const qaItem = document.createElement('div');
     qaItem.className = 'custom-qa-item';
     qaItem.innerHTML = `
@@ -240,15 +234,15 @@ function renderCustomQAList(qaList) {
         <div class="qa-question">Q: ${qa.question}</div>
         <div class="qa-answer">A: ${qa.answer}</div>
       </div>
-      <button class="delete-qa-btn" data-index="${index}" title="Delete this Q&A">×</button>
+      <button class="delete-qa-btn" data-id="${qa.id}" title="Delete this Q&A">×</button>
     `;
     customQaList.appendChild(qaItem);
   });
   
   document.querySelectorAll('.delete-qa-btn').forEach(btn => {
     btn.addEventListener('click', async (e) => {
-      const index = parseInt(e.target.dataset.index);
-      await deleteCustomQA(index);
+      const id = parseInt(e.target.dataset.id);
+      await deleteCustomQA(id);
     });
   });
 }
@@ -263,31 +257,46 @@ async function addCustomQA(question, answer, fromExtract = false) {
     return;
   }
   
-  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
-  const qaList = result[QA_STORAGE_KEY] || [];
-  
-  qaList.push({ question, answer, createdAt: Date.now() });
-  
-  await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
-  await loadCustomQA();
-  
-  if (!fromExtract) {
-    newQuestionInput.value = '';
-    newAnswerInput.value = '';
-    showDataStatus('Q&A pair added!', 'success');
+  try {
+    const response = await fetch(`${API_BASE}/api/qa-pairs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, answer })
+    });
+    
+    if (!response.ok) throw new Error('Failed to add Q&A pair');
+    
+    await loadCustomQA();
+    
+    if (!fromExtract) {
+      newQuestionInput.value = '';
+      newAnswerInput.value = '';
+      showDataStatus('Q&A pair added!', 'success');
+    }
+  } catch (error) {
+    console.error('Error adding Q&A pair:', error);
+    if (fromExtract) {
+      showExtractStatus('Error adding Q&A pair.', 'error');
+    } else {
+      showDataStatus('Error adding Q&A pair.', 'error');
+    }
   }
 }
 
-async function deleteCustomQA(index) {
-  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
-  const qaList = result[QA_STORAGE_KEY] || [];
-  
-  qaList.splice(index, 1);
-  
-  await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
-  await loadCustomQA();
-  
-  showDataStatus('Q&A pair deleted.', 'success');
+async function deleteCustomQA(id) {
+  try {
+    const response = await fetch(`${API_BASE}/api/qa-pairs/${id}`, {
+      method: 'DELETE'
+    });
+    
+    if (!response.ok) throw new Error('Failed to delete Q&A pair');
+    
+    await loadCustomQA();
+    showDataStatus('Q&A pair deleted.', 'success');
+  } catch (error) {
+    console.error('Error deleting Q&A pair:', error);
+    showDataStatus('Error deleting Q&A pair.', 'error');
+  }
 }
 
 function handleAddQA() {

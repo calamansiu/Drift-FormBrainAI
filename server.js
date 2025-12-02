@@ -1,6 +1,40 @@
 import express from 'express';
 import cors from 'cors';
 import OpenAI from 'openai';
+import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
+import { pgTable, text, serial, timestamp } from 'drizzle-orm/pg-core';
+import { eq } from 'drizzle-orm';
+
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL must be set');
+}
+
+const sql = neon(process.env.DATABASE_URL);
+const db = drizzle(sql);
+
+const userData = pgTable('user_data', {
+  id: serial('id').primaryKey(),
+  fullName: text('full_name'),
+  email: text('email'),
+  phone: text('phone'),
+  address: text('address'),
+  city: text('city'),
+  state: text('state'),
+  zip: text('zip'),
+  country: text('country'),
+  company: text('company'),
+  jobTitle: text('job_title'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const qaPairs = pgTable('qa_pairs', {
+  id: serial('id').primaryKey(),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
 
 const app = express();
 const PORT = 3000;
@@ -16,6 +50,82 @@ function getOpenAIClient() {
     apiKey: process.env.OPENAI_API_KEY
   });
 }
+
+app.get('/api/user-data', async (req, res) => {
+  try {
+    const [data] = await db.select().from(userData).limit(1);
+    res.json(data || {});
+  } catch (error) {
+    console.error('Error fetching user data:', error);
+    res.status(500).json({ error: 'Failed to fetch user data' });
+  }
+});
+
+app.post('/api/user-data', async (req, res) => {
+  try {
+    const { fullName, email, phone, address, city, state, zip, country, company, jobTitle } = req.body;
+    
+    const [existing] = await db.select().from(userData).limit(1);
+    
+    if (existing) {
+      const [updated] = await db.update(userData)
+        .set({
+          fullName, email, phone, address, city, state, zip, country, company, jobTitle,
+          updatedAt: new Date()
+        })
+        .where(eq(userData.id, existing.id))
+        .returning();
+      res.json(updated);
+    } else {
+      const [created] = await db.insert(userData)
+        .values({ fullName, email, phone, address, city, state, zip, country, company, jobTitle })
+        .returning();
+      res.json(created);
+    }
+  } catch (error) {
+    console.error('Error saving user data:', error);
+    res.status(500).json({ error: 'Failed to save user data' });
+  }
+});
+
+app.get('/api/qa-pairs', async (req, res) => {
+  try {
+    const pairs = await db.select().from(qaPairs).orderBy(qaPairs.createdAt);
+    res.json(pairs);
+  } catch (error) {
+    console.error('Error fetching Q&A pairs:', error);
+    res.status(500).json({ error: 'Failed to fetch Q&A pairs' });
+  }
+});
+
+app.post('/api/qa-pairs', async (req, res) => {
+  try {
+    const { question, answer } = req.body;
+    
+    if (!question || !answer) {
+      return res.status(400).json({ error: 'Question and answer are required' });
+    }
+    
+    const [created] = await db.insert(qaPairs)
+      .values({ question, answer })
+      .returning();
+    res.json(created);
+  } catch (error) {
+    console.error('Error creating Q&A pair:', error);
+    res.status(500).json({ error: 'Failed to create Q&A pair' });
+  }
+});
+
+app.delete('/api/qa-pairs/:id', async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    await db.delete(qaPairs).where(eq(qaPairs.id, id));
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting Q&A pair:', error);
+    res.status(500).json({ error: 'Failed to delete Q&A pair' });
+  }
+});
 
 app.post('/extract', async (req, res) => {
   try {
@@ -81,6 +191,27 @@ Only include fields that you find in the text. Leave out fields that aren't pres
     }
 
     const result = JSON.parse(jsonMatch[0]);
+    
+    if (result.extractedData) {
+      const [existing] = await db.select().from(userData).limit(1);
+      const newData = result.extractedData;
+      
+      if (existing) {
+        const mergedData = {};
+        for (const key of ['fullName', 'email', 'phone', 'address', 'city', 'state', 'zip', 'country', 'company', 'jobTitle']) {
+          mergedData[key] = (newData[key] && newData[key].toString().trim() !== '') 
+            ? newData[key] 
+            : existing[key];
+        }
+        mergedData.updatedAt = new Date();
+        
+        await db.update(userData)
+          .set(mergedData)
+          .where(eq(userData.id, existing.id));
+      } else {
+        await db.insert(userData).values(newData);
+      }
+    }
     
     res.json(result);
 
