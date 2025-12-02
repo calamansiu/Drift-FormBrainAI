@@ -13,22 +13,6 @@ if (!process.env.DATABASE_URL) {
 const sql = neon(process.env.DATABASE_URL);
 const db = drizzle(sql);
 
-const userData = pgTable('user_data', {
-  id: serial('id').primaryKey(),
-  fullName: text('full_name'),
-  email: text('email'),
-  phone: text('phone'),
-  address: text('address'),
-  city: text('city'),
-  state: text('state'),
-  zip: text('zip'),
-  country: text('country'),
-  company: text('company'),
-  jobTitle: text('job_title'),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
-});
-
 const qaPairs = pgTable('qa_pairs', {
   id: serial('id').primaryKey(),
   question: text('question').notNull(),
@@ -50,43 +34,6 @@ function getOpenAIClient() {
     apiKey: process.env.OPENAI_API_KEY
   });
 }
-
-app.get('/api/user-data', async (req, res) => {
-  try {
-    const [data] = await db.select().from(userData).limit(1);
-    res.json(data || {});
-  } catch (error) {
-    console.error('Error fetching user data:', error);
-    res.status(500).json({ error: 'Failed to fetch user data' });
-  }
-});
-
-app.post('/api/user-data', async (req, res) => {
-  try {
-    const { fullName, email, phone, address, city, state, zip, country, company, jobTitle } = req.body;
-    
-    const [existing] = await db.select().from(userData).limit(1);
-    
-    if (existing) {
-      const [updated] = await db.update(userData)
-        .set({
-          fullName, email, phone, address, city, state, zip, country, company, jobTitle,
-          updatedAt: new Date()
-        })
-        .where(eq(userData.id, existing.id))
-        .returning();
-      res.json(updated);
-    } else {
-      const [created] = await db.insert(userData)
-        .values({ fullName, email, phone, address, city, state, zip, country, company, jobTitle })
-        .returning();
-      res.json(created);
-    }
-  } catch (error) {
-    console.error('Error saving user data:', error);
-    res.status(500).json({ error: 'Failed to save user data' });
-  }
-});
 
 app.get('/api/qa-pairs', async (req, res) => {
   try {
@@ -139,73 +86,82 @@ app.post('/extract', async (req, res) => {
       });
     }
 
-    const extractionPrompt = `You are an expert data extraction assistant. Your job is to carefully analyze text and extract ALL personal and professional information.
+    const extractionPrompt = `You are an expert data extraction assistant specialized in parsing personal and professional information from unstructured text.
+
+TASK: Analyze the text below and extract ALL information as Question-Answer pairs that can be used to fill online forms.
 
 TEXT TO ANALYZE:
 """
 ${textData}
 """
 
-EXTRACTION RULES:
-1. Extract EVERY piece of information found, even if labels are informal
-2. Look for URLs anywhere in the text - they are critical to capture
-3. Parse common formats: "Label: Value", "Label Value", bullet points, etc.
-4. For phone numbers, preserve the original format including country codes
+EXTRACTION GUIDELINES:
 
-FIELDS TO EXTRACT:
-- fullName: Full name (first + last name combined)
-- firstName: First name only
-- lastName: Last name only  
-- email: Email address (anything with @)
-- phone: Phone/mobile number (with country code if present)
-- address: Street address
-- city: City name
-- state: State, province, or region
-- zip: Zip/postal code
-- country: Country name
-- company: Company, organization, or employer name
-- jobTitle: Job title, role, or position
+1. PERSONAL INFORMATION - Extract and create Q&A pairs for:
+   - Full name, first name, last name
+   - Email addresses (work, personal)
+   - Phone numbers (with country codes if present)
+   - Physical addresses (street, city, state/province, zip/postal code, country)
 
-SOCIAL & WEB PROFILES (capture exact URLs):
-- linkedinUrl: Any linkedin.com URL (profile, company page, etc.)
-- websiteUrl: Personal website or portfolio
-- twitterUrl: Twitter/X profile URL
-- githubUrl: GitHub profile URL
-- otherUrls: Any other URLs found
+2. PROFESSIONAL INFORMATION - Extract and create Q&A pairs for:
+   - Current company/organization name
+   - Job title/position/role
+   - Department
+   - Work experience details
+   - Skills and expertise
 
-GENERATE Q&A PAIRS:
-Create a question-answer pair for EACH extracted field. Examples:
-- "What is their LinkedIn?" → "[exact URL]"
-- "What is their phone number?" → "[phone with country code]"
-- "What company do they work for?" → "[company name]"
-- "What is their job title?" → "[title]"
+3. SOCIAL PROFILES & URLS - CRITICAL: Extract ALL URLs found:
+   - LinkedIn profile URL
+   - Twitter/X profile URL
+   - GitHub profile URL
+   - Personal website/portfolio
+   - Company website
+   - Any other URLs or links
+
+4. ADDITIONAL DATA - Extract any other useful information:
+   - Education (school, degree, graduation year)
+   - Certifications
+   - Languages spoken
+   - Location/timezone
+   - Bio/summary
+
+QUESTION FORMATTING RULES:
+- Use simple, direct questions that match common form field labels
+- Examples: "What is your email?", "What is your phone number?", "What is your LinkedIn profile?"
+- For each piece of data, create a clear question that a form might ask
 
 RESPONSE FORMAT (valid JSON only):
 {
-  "extractedData": {
-    "fullName": "John Smith",
-    "email": "john@example.com",
-    "linkedinUrl": "https://linkedin.com/in/johnsmith",
-    ...only include fields that have values...
-  },
-  "questions": [
-    {"question": "What is their full name?", "answer": "John Smith"},
-    {"question": "What is their email address?", "answer": "john@example.com"},
-    {"question": "What is their LinkedIn profile?", "answer": "https://linkedin.com/in/johnsmith"},
-    ...one Q&A for each extracted field...
+  "qaPairs": [
+    {"question": "What is your full name?", "answer": "John Smith"},
+    {"question": "What is your first name?", "answer": "John"},
+    {"question": "What is your last name?", "answer": "Smith"},
+    {"question": "What is your email?", "answer": "john@example.com"},
+    {"question": "What is your phone number?", "answer": "+1 555-123-4567"},
+    {"question": "What is your LinkedIn profile?", "answer": "https://linkedin.com/in/johnsmith"},
+    {"question": "What company do you work for?", "answer": "Acme Corp"},
+    {"question": "What is your job title?", "answer": "Software Engineer"},
+    {"question": "What city do you live in?", "answer": "San Francisco"},
+    {"question": "What is your address?", "answer": "123 Main St"},
+    ...continue for all extracted data...
   ]
 }
 
-CRITICAL: Capture ALL URLs found in the text, especially LinkedIn profiles. Every URL should become a Q&A pair.`;
+IMPORTANT:
+- Extract EVERY piece of information, no matter how small
+- Capture ALL URLs exactly as they appear
+- Create separate Q&A pairs for combined data (e.g., split full name into first/last)
+- Preserve original formatting for phone numbers, addresses, URLs
+- Do not skip any data - if it's in the text, create a Q&A pair for it`;
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: 'You are a data extraction assistant. Always respond with valid JSON only, no markdown or extra text.' },
+        { role: 'system', content: 'You are a data extraction assistant. Extract all information from text and format as Q&A pairs. Always respond with valid JSON only.' },
         { role: 'user', content: extractionPrompt }
       ],
-      temperature: 0.3,
-      max_tokens: 1000,
+      temperature: 0.2,
+      max_tokens: 2000,
       response_format: { type: "json_object" }
     });
 
@@ -224,27 +180,6 @@ CRITICAL: Capture ALL URLs found in the text, especially LinkedIn profiles. Ever
         .replace(/,\s*}/g, '}')
         .replace(/,\s*]/g, ']');
       result = JSON.parse(cleanedJson);
-    }
-    
-    if (result.extractedData) {
-      const [existing] = await db.select().from(userData).limit(1);
-      const newData = result.extractedData;
-      
-      if (existing) {
-        const mergedData = {};
-        for (const key of ['fullName', 'email', 'phone', 'address', 'city', 'state', 'zip', 'country', 'company', 'jobTitle']) {
-          mergedData[key] = (newData[key] && newData[key].toString().trim() !== '') 
-            ? newData[key] 
-            : existing[key];
-        }
-        mergedData.updatedAt = new Date();
-        
-        await db.update(userData)
-          .set(mergedData)
-          .where(eq(userData.id, existing.id));
-      } else {
-        await db.insert(userData).values(newData);
-      }
     }
     
     res.json(result);

@@ -608,3 +608,50 @@ header h1 {
   background: #fff3e0;
   color: #e65100;
 }
+
+.data-section {
+  padding: 0;
+}
+
+.data-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.data-header h3 {
+  color: #333;
+  font-size: 16px;
+  margin: 0;
+}
+
+.add-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.add-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+}
+
+.save-all-btn {
+  margin-bottom: 16px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+.custom-qa-list {
+  max-height: 300px;
+}

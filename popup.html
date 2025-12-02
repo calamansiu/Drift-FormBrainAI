@@ -25,7 +25,7 @@
           <span class="btn-icon">✨</span>
           Fill Current Form
         </button>
-        <p class="help-text">Click to auto-fill the form on the current page</p>
+        <p class="help-text">Click to auto-fill the form on the current page using your saved data</p>
       </div>
       <div id="fill-status" class="status-message"></div>
     </div>
@@ -33,7 +33,7 @@
     <div id="extract-tab" class="tab-content">
       <div class="extract-container">
         <h3>Smart Data Extraction</h3>
-        <p class="help-text">Paste any text (resume, bio, email signature, etc.) and AI will extract structured information</p>
+        <p class="help-text">Paste any text (resume, bio, email signature, LinkedIn profile, etc.) and AI will extract Q&A pairs</p>
         <textarea id="data-dump" placeholder="Paste your text here... 
 
 Example:
@@ -41,6 +41,7 @@ John Smith
 Software Engineer at Google
 john.smith@gmail.com
 +1 (555) 123-4567
+LinkedIn: linkedin.com/in/johnsmith
 1234 Market Street, San Francisco, CA 94103"></textarea>
         <button id="extract-btn" class="primary-btn">
           <span class="btn-icon">🧠</span>
@@ -54,59 +55,16 @@ john.smith@gmail.com
     </div>
 
     <div id="data-tab" class="tab-content">
-      <div class="data-form">
-        <h3>Personal Information</h3>
-        <div class="form-group">
-          <label>Full Name</label>
-          <input type="text" id="full-name" placeholder="John Doe">
+      <div class="data-section">
+        <div class="data-header">
+          <h3>My Data</h3>
+          <button id="add-qa-btn" class="add-btn" title="Add new data">
+            <span>+</span> Add Data
+          </button>
         </div>
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="email" placeholder="john@example.com">
-        </div>
-        <div class="form-group">
-          <label>Phone</label>
-          <input type="tel" id="phone" placeholder="+1 234 567 8900">
-        </div>
-        <div class="form-group">
-          <label>Address</label>
-          <input type="text" id="address" placeholder="123 Main St">
-        </div>
-        <div class="form-group">
-          <label>City</label>
-          <input type="text" id="city" placeholder="New York">
-        </div>
-        <div class="form-group">
-          <label>State/Province</label>
-          <input type="text" id="state" placeholder="NY">
-        </div>
-        <div class="form-group">
-          <label>Zip/Postal Code</label>
-          <input type="text" id="zip" placeholder="10001">
-        </div>
-        <div class="form-group">
-          <label>Country</label>
-          <input type="text" id="country" placeholder="United States">
-        </div>
-        <div class="form-group">
-          <label>Company</label>
-          <input type="text" id="company" placeholder="Acme Corp">
-        </div>
-        <div class="form-group">
-          <label>Job Title</label>
-          <input type="text" id="job-title" placeholder="Software Engineer">
-        </div>
-        <button id="add-qa-btn" class="secondary-btn add-qa-trigger">
-          <span class="btn-icon">+</span>
-          Add New Q&A Pair
-        </button>
-        <button id="save-data-btn" class="primary-btn">Save Data</button>
-        <div id="data-status" class="status-message"></div>
-      </div>
-      
-      <div class="custom-qa-section">
-        <h3>My Q&A Pairs</h3>
+        <p class="help-text">Store your information as question-answer pairs. These will be used to fill forms automatically.</p>
         <div id="custom-qa-list" class="custom-qa-list"></div>
+        <div id="data-status" class="status-message"></div>
       </div>
     </div>
 
@@ -116,22 +74,22 @@ john.smith@gmail.com
   <div id="qa-modal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>Add New Q&A Pair</h3>
+        <h3>Add New Data</h3>
         <button id="close-modal-btn" class="close-btn">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>Question</label>
-          <input type="text" id="new-question" placeholder="e.g., What is my LinkedIn profile?">
+          <label>Question / Field Name</label>
+          <input type="text" id="new-question" placeholder="e.g., What is your email? or Email">
         </div>
         <div class="form-group">
-          <label>Answer</label>
-          <textarea id="new-answer" placeholder="e.g., linkedin.com/in/yourprofile"></textarea>
+          <label>Answer / Value</label>
+          <textarea id="new-answer" placeholder="e.g., john@example.com"></textarea>
         </div>
       </div>
       <div class="modal-footer">
         <button id="cancel-qa-btn" class="secondary-btn">Cancel</button>
-        <button id="save-qa-btn" class="primary-btn">Save Q&A</button>
+        <button id="save-qa-btn" class="primary-btn">Save</button>
       </div>
     </div>
   </div>

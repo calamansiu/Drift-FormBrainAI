@@ -6,147 +6,50 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true;
 });
 
-function fillFormFields(data) {
-  const fieldMappings = {
-    fullName: ['name', 'full-name', 'fullname', 'full_name', 'username', 'user-name', 'contact-name', 'your-name', 'realname', 'displayname', 'nickname'],
-    firstName: ['first-name', 'firstname', 'first_name', 'fname', 'given-name', 'givenname', 'first name'],
-    lastName: ['last-name', 'lastname', 'last_name', 'lname', 'surname', 'family-name', 'familyname', 'last name'],
-    email: ['email', 'e-mail', 'mail', 'email-address', 'user-email', 'emailaddress', 'work-email', 'workemail', 'contact-email'],
-    phone: ['phone', 'telephone', 'tel', 'mobile', 'phone-number', 'contact-number', 'phonenumber', 'cell', 'cellphone', 'work-phone', 'workphone', 'mobilephone', 'mobile phone'],
-    address: ['address', 'street', 'address-line-1', 'address1', 'street-address', 'addressline1', 'addr', 'location'],
-    city: ['city', 'town', 'locality', 'suburb'],
-    state: ['state', 'province', 'region', 'county', 'prefecture', 'district'],
-    zip: ['zip', 'postal', 'postcode', 'postal-code', 'zipcode', 'zip-code', 'postalcode'],
-    country: ['country', 'nation', 'country-name', 'countryname', 'region-country'],
-    company: ['company', 'organization', 'organisation', 'employer', 'company-name', 'companyname', 'org', 'business', 'firm', 'workplace', 'employer-name'],
-    jobTitle: ['job-title', 'jobtitle', 'job_title', 'position', 'role', 'occupation', 'designation', 'job-role', 'profession', 'job title'],
-    websiteUrl: ['website', 'website-url', 'websiteurl', 'url', 'web', 'homepage', 'site', 'company-website', 'companywebsite', 'company website']
-  };
-
-  if (data.fullName && !data.firstName && !data.lastName) {
-    const nameParts = data.fullName.trim().split(/\s+/);
-    if (nameParts.length >= 2) {
-      data.firstName = nameParts[0];
-      data.lastName = nameParts.slice(1).join(' ');
-    } else if (nameParts.length === 1) {
-      data.firstName = nameParts[0];
-      data.lastName = '';
-    }
+function fillFormFields(qaPairs) {
+  if (!qaPairs || qaPairs.length === 0) {
+    showNotification('No data available to fill the form');
+    return;
   }
 
   const allInputs = document.querySelectorAll('input, textarea, select');
   let filledCount = 0;
+  const filledFields = new Set();
 
   allInputs.forEach(input => {
     if (input.type === 'submit' || input.type === 'button' || input.type === 'hidden' || input.disabled || input.readOnly) {
       return;
     }
+    if (filledFields.has(input)) return;
 
-    const labelText = getLabelText(input);
+    const fieldInfo = getFieldInfo(input);
+    const matchedQA = findBestMatch(fieldInfo, qaPairs);
     
-    const rawIdentifiers = [
-      input.name,
-      input.id,
-      input.placeholder,
-      input.getAttribute('aria-label'),
-      input.autocomplete,
-      input.getAttribute('data-field'),
-      input.getAttribute('data-name'),
-      input.className,
-      labelText
-    ].filter(Boolean);
-    
-    const normalizedIdentifiers = rawIdentifiers.map(id => normalizeForMatching(id));
-    const lowerIdentifiers = rawIdentifiers.map(id => id.toLowerCase());
-
-    for (const [dataKey, patterns] of Object.entries(fieldMappings)) {
-      if (data[dataKey]) {
-        const matched = patterns.some(pattern => {
-          const normalizedPattern = normalizeForMatching(pattern);
-          return normalizedIdentifiers.some(identifier => 
-            identifier.includes(normalizedPattern) || normalizedPattern.includes(identifier)
-          ) || lowerIdentifiers.some(identifier =>
-            identifier.includes(pattern) || pattern.includes(identifier)
-          );
-        });
-
-        if (matched) {
-          const value = data[dataKey];
-          
-          if (input.tagName === 'SELECT') {
-            const options = Array.from(input.options);
-            const userValue = value.toLowerCase();
-            
-            let matchingOption = options.find(opt => 
-              opt.value.toLowerCase() === userValue || 
-              opt.text.toLowerCase() === userValue
-            );
-            
-            if (!matchingOption) {
-              matchingOption = options.find(opt => 
-                opt.value.toLowerCase().includes(userValue) || 
-                userValue.includes(opt.value.toLowerCase()) ||
-                opt.text.toLowerCase().includes(userValue) || 
-                userValue.includes(opt.text.toLowerCase())
-              );
-            }
-            
-            if (!matchingOption && dataKey === 'state') {
-              const stateAbbreviations = {
-                'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'california': 'CA',
-                'colorado': 'CO', 'connecticut': 'CT', 'delaware': 'DE', 'florida': 'FL', 'georgia': 'GA',
-                'hawaii': 'HI', 'idaho': 'ID', 'illinois': 'IL', 'indiana': 'IN', 'iowa': 'IA',
-                'kansas': 'KS', 'kentucky': 'KY', 'louisiana': 'LA', 'maine': 'ME', 'maryland': 'MD',
-                'massachusetts': 'MA', 'michigan': 'MI', 'minnesota': 'MN', 'mississippi': 'MS', 'missouri': 'MO',
-                'montana': 'MT', 'nebraska': 'NE', 'nevada': 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
-                'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', 'ohio': 'OH',
-                'oklahoma': 'OK', 'oregon': 'OR', 'pennsylvania': 'PA', 'rhode island': 'RI', 'south carolina': 'SC',
-                'south dakota': 'SD', 'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT',
-                'virginia': 'VA', 'washington': 'WA', 'west virginia': 'WV', 'wisconsin': 'WI', 'wyoming': 'WY'
-              };
-              const abbrev = stateAbbreviations[userValue] || value.toUpperCase();
-              matchingOption = options.find(opt => 
-                opt.value.toUpperCase() === abbrev || 
-                opt.text.toUpperCase() === abbrev
-              );
-            }
-            
-            if (matchingOption) {
-              input.value = matchingOption.value;
-              filledCount++;
-            }
-          } else if (input.type === 'radio') {
-            const radioGroup = document.querySelectorAll(`input[name="${input.name}"][type="radio"]`);
-            let matchedRadio = null;
-            
-            radioGroup.forEach(radio => {
-              const radioValue = (radio.value || '').toLowerCase();
-              const radioLabel = radio.labels?.[0]?.textContent?.toLowerCase() || '';
-              const userValue = value.toLowerCase();
-              
-              if (radioValue === userValue || radioLabel.includes(userValue) || userValue.includes(radioLabel)) {
-                matchedRadio = radio;
-              }
-            });
-            
-            if (matchedRadio) {
-              matchedRadio.checked = true;
-              matchedRadio.dispatchEvent(new Event('change', { bubbles: true }));
-              highlightField(matchedRadio);
-              filledCount++;
-              return;
-            }
-          } else {
-            input.value = value;
-            filledCount++;
-          }
-          
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.dispatchEvent(new Event('change', { bubbles: true }));
-          
+    if (matchedQA) {
+      const value = matchedQA.answer;
+      
+      if (input.tagName === 'SELECT') {
+        if (fillSelectField(input, value)) {
+          filledCount++;
+          filledFields.add(input);
           highlightField(input);
-          break;
         }
+      } else if (input.type === 'radio') {
+        if (fillRadioField(input, value)) {
+          filledCount++;
+        }
+      } else if (input.type === 'checkbox') {
+        if (fillCheckboxField(input, value)) {
+          filledCount++;
+          filledFields.add(input);
+        }
+      } else {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        filledCount++;
+        filledFields.add(input);
+        highlightField(input);
       }
     }
   });
@@ -156,6 +59,36 @@ function fillFormFields(data) {
   } else {
     showNotification('No matching fields found on this page');
   }
+}
+
+function getFieldInfo(input) {
+  const info = {
+    name: input.name || '',
+    id: input.id || '',
+    placeholder: input.placeholder || '',
+    ariaLabel: input.getAttribute('aria-label') || '',
+    autocomplete: input.autocomplete || '',
+    type: input.type || '',
+    label: getLabelText(input),
+    dataAttributes: getDataAttributes(input)
+  };
+  
+  info.allText = Object.values(info)
+    .filter(v => typeof v === 'string')
+    .join(' ')
+    .toLowerCase();
+    
+  return info;
+}
+
+function getDataAttributes(input) {
+  const dataAttrs = [];
+  for (const attr of input.attributes) {
+    if (attr.name.startsWith('data-')) {
+      dataAttrs.push(attr.value);
+    }
+  }
+  return dataAttrs.join(' ');
 }
 
 function getLabelText(input) {
@@ -172,19 +105,21 @@ function getLabelText(input) {
   
   if (!labelText) {
     let parent = input.parentElement;
-    for (let i = 0; i < 4 && parent; i++) {
+    for (let i = 0; i < 5 && parent; i++) {
       const label = parent.querySelector('label, .label, [class*="label"]');
-      if (label) {
+      if (label && !label.querySelector('input, select, textarea')) {
         labelText = label.textContent;
         break;
       }
       
-      const spans = parent.querySelectorAll('span, div');
-      for (const el of spans) {
-        const text = el.textContent?.trim();
-        if (text && text.length < 30 && text.length > 2) {
-          labelText = text;
-          break;
+      const textElements = parent.querySelectorAll('span, div, p');
+      for (const el of textElements) {
+        if (!el.querySelector('input, select, textarea')) {
+          const text = el.textContent?.trim();
+          if (text && text.length > 2 && text.length < 50) {
+            labelText = text;
+            break;
+          }
         }
       }
       if (labelText) break;
@@ -194,23 +129,182 @@ function getLabelText(input) {
   
   if (!labelText) {
     const prevSibling = input.previousElementSibling;
-    if (prevSibling) {
+    if (prevSibling && !prevSibling.querySelector('input')) {
       labelText = prevSibling.textContent;
     }
   }
   
   return labelText
-    .toLowerCase()
     .replace(/\*/g, '')
     .replace(/[:\s]+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeText(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
     .trim();
 }
 
-function normalizeForMatching(text) {
-  return text
-    .toLowerCase()
-    .replace(/[-_\s]+/g, '')
-    .replace(/[^a-z0-9]/g, '');
+function findBestMatch(fieldInfo, qaPairs) {
+  const fieldKeywords = extractKeywords(fieldInfo.allText);
+  let bestMatch = null;
+  let bestScore = 0;
+  
+  for (const qa of qaPairs) {
+    const questionKeywords = extractKeywords(qa.question.toLowerCase());
+    const score = calculateMatchScore(fieldKeywords, questionKeywords, fieldInfo);
+    
+    if (score > bestScore && score >= 2) {
+      bestScore = score;
+      bestMatch = qa;
+    }
+  }
+  
+  return bestMatch;
+}
+
+function extractKeywords(text) {
+  const stopWords = ['what', 'is', 'your', 'the', 'a', 'an', 'do', 'you', 'have', 'are', 'my', 'for', 'to', 'of', 'and', 'or'];
+  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/);
+  return words.filter(w => w.length > 1 && !stopWords.includes(w));
+}
+
+function calculateMatchScore(fieldKeywords, questionKeywords, fieldInfo) {
+  let score = 0;
+  
+  const keywordMappings = {
+    'name': ['name', 'fullname', 'full'],
+    'firstname': ['first', 'firstname', 'fname', 'given'],
+    'lastname': ['last', 'lastname', 'lname', 'surname', 'family'],
+    'email': ['email', 'mail', 'e-mail'],
+    'phone': ['phone', 'telephone', 'tel', 'mobile', 'cell', 'contact'],
+    'address': ['address', 'street', 'addr', 'location'],
+    'city': ['city', 'town', 'locality'],
+    'state': ['state', 'province', 'region'],
+    'zip': ['zip', 'postal', 'postcode'],
+    'country': ['country', 'nation'],
+    'company': ['company', 'organization', 'organisation', 'employer', 'business', 'firm', 'work'],
+    'job': ['job', 'title', 'position', 'role', 'occupation'],
+    'linkedin': ['linkedin', 'profile'],
+    'website': ['website', 'url', 'web', 'site', 'homepage'],
+    'twitter': ['twitter', 'x'],
+    'github': ['github']
+  };
+  
+  for (const fk of fieldKeywords) {
+    for (const qk of questionKeywords) {
+      if (fk === qk) {
+        score += 3;
+      } else if (fk.includes(qk) || qk.includes(fk)) {
+        score += 2;
+      }
+    }
+  }
+  
+  for (const [category, synonyms] of Object.entries(keywordMappings)) {
+    const fieldHasCategory = fieldKeywords.some(k => synonyms.some(s => k.includes(s) || s.includes(k)));
+    const questionHasCategory = questionKeywords.some(k => synonyms.some(s => k.includes(s) || s.includes(k)));
+    
+    if (fieldHasCategory && questionHasCategory) {
+      score += 5;
+    }
+  }
+  
+  const normalizedLabel = normalizeText(fieldInfo.label);
+  const normalizedName = normalizeText(fieldInfo.name);
+  const normalizedId = normalizeText(fieldInfo.id);
+  
+  for (const qk of questionKeywords) {
+    if (normalizedLabel.includes(qk) || normalizedName.includes(qk) || normalizedId.includes(qk)) {
+      score += 2;
+    }
+  }
+  
+  return score;
+}
+
+function fillSelectField(select, value) {
+  const options = Array.from(select.options);
+  const userValue = value.toLowerCase().trim();
+  
+  let matchingOption = options.find(opt => 
+    opt.value.toLowerCase() === userValue || 
+    opt.text.toLowerCase().trim() === userValue
+  );
+  
+  if (!matchingOption) {
+    matchingOption = options.find(opt => 
+      opt.value.toLowerCase().includes(userValue) || 
+      userValue.includes(opt.value.toLowerCase()) ||
+      opt.text.toLowerCase().includes(userValue) || 
+      userValue.includes(opt.text.toLowerCase().trim())
+    );
+  }
+  
+  if (!matchingOption) {
+    const stateAbbreviations = {
+      'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'california': 'CA',
+      'colorado': 'CO', 'connecticut': 'CT', 'delaware': 'DE', 'florida': 'FL', 'georgia': 'GA',
+      'hawaii': 'HI', 'idaho': 'ID', 'illinois': 'IL', 'indiana': 'IN', 'iowa': 'IA',
+      'kansas': 'KS', 'kentucky': 'KY', 'louisiana': 'LA', 'maine': 'ME', 'maryland': 'MD',
+      'massachusetts': 'MA', 'michigan': 'MI', 'minnesota': 'MN', 'mississippi': 'MS', 'missouri': 'MO',
+      'montana': 'MT', 'nebraska': 'NE', 'nevada': 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+      'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', 'ohio': 'OH',
+      'oklahoma': 'OK', 'oregon': 'OR', 'pennsylvania': 'PA', 'rhode island': 'RI', 'south carolina': 'SC',
+      'south dakota': 'SD', 'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT',
+      'virginia': 'VA', 'washington': 'WA', 'west virginia': 'WV', 'wisconsin': 'WI', 'wyoming': 'WY',
+      'singapore': 'SG', 'united states': 'US', 'united kingdom': 'UK', 'canada': 'CA'
+    };
+    const abbrev = stateAbbreviations[userValue] || value.toUpperCase();
+    matchingOption = options.find(opt => 
+      opt.value.toUpperCase() === abbrev || 
+      opt.text.toUpperCase().trim() === abbrev
+    );
+  }
+  
+  if (matchingOption) {
+    select.value = matchingOption.value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  return false;
+}
+
+function fillRadioField(input, value) {
+  const radioGroup = document.querySelectorAll(`input[name="${input.name}"][type="radio"]`);
+  let matched = false;
+  
+  radioGroup.forEach(radio => {
+    const radioValue = (radio.value || '').toLowerCase();
+    const radioLabel = radio.labels?.[0]?.textContent?.toLowerCase() || '';
+    const userValue = value.toLowerCase();
+    
+    if (radioValue === userValue || 
+        radioLabel.includes(userValue) || 
+        userValue.includes(radioLabel.trim())) {
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
+      highlightField(radio);
+      matched = true;
+    }
+  });
+  
+  return matched;
+}
+
+function fillCheckboxField(input, value) {
+  const lowerValue = value.toLowerCase();
+  const shouldCheck = ['yes', 'true', '1', 'on', 'checked'].includes(lowerValue);
+  
+  if (shouldCheck && !input.checked) {
+    input.checked = true;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  return false;
 }
 
 function highlightField(element) {
@@ -223,11 +317,15 @@ function highlightField(element) {
   setTimeout(() => {
     element.style.border = originalBorder;
     element.style.background = originalBackground;
-  }, 1500);
+  }, 2000);
 }
 
 function showNotification(message) {
+  const existing = document.querySelector('.ai-form-filler-notification');
+  if (existing) existing.remove();
+  
   const notification = document.createElement('div');
+  notification.className = 'ai-form-filler-notification';
   notification.style.cssText = `
     position: fixed;
     top: 20px;
@@ -237,7 +335,7 @@ function showNotification(message) {
     padding: 16px 24px;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    z-index: 10000;
+    z-index: 2147483647;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 14px;
     font-weight: 500;
@@ -257,7 +355,7 @@ const style = document.createElement('style');
 style.textContent = `
   @keyframes slideIn {
     from {
-      transform: translateX(400px);
+      transform: translateX(100px);
       opacity: 0;
     }
     to {
@@ -272,7 +370,7 @@ style.textContent = `
       opacity: 1;
     }
     to {
-      transform: translateX(400px);
+      transform: translateX(100px);
       opacity: 0;
     }
   }
