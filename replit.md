@@ -14,26 +14,31 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
    - `styles.css`: Modern, gradient-based UI styling
 
 2. **Backend Server** (Node.js + Express)
-   - `server.js`: API endpoint for data extraction
+   - `server.js`: API endpoints for data management and extraction
+   - `/api/user-data`: GET/POST user profile data
+   - `/api/qa-pairs`: GET/POST/DELETE Q&A pairs
    - `/extract`: LLM-powered data extraction with Q&A generation
    - Integrates with OpenAI GPT-4o-mini
    - Runs on port 3000
 
+3. **Database** (PostgreSQL with Drizzle ORM)
+   - `user_data` table: Stores user profile information
+   - `qa_pairs` table: Stores custom Q&A pairs
+   - Uses Neon serverless driver for database connections
+
 ### Data Flow
-1. User stores personal data in extension popup → Chrome Storage API
-2. User clicks "Fill Form" → Content script detects fields → Auto-fills with stored data
-3. User pastes text in Smart Extract → Request to backend → OpenAI API → Extracts structured data and Q&A
+1. User stores personal data in extension popup → API call → PostgreSQL database
+2. User clicks "Fill Form" → Fetches data from API → Content script auto-fills
+3. User pastes text in Smart Extract → Backend extracts data → Saves to database and generates Q&A
 
 ## Recent Changes
-- 2025-11-05: Initial project setup
-- Created complete Chrome extension structure
-- Implemented backend chatbot server with OpenAI integration
-- Added intelligent form field detection and matching
-- Designed modern UI with tab-based navigation
-- **NEW**: Added Smart Extract tab for AI-powered data extraction from unstructured text
-- **NEW**: Enhanced dropdown and radio button auto-fill with fuzzy matching
-- **NEW**: Added Q&A generation based on extracted data
-- **NEW**: Implemented smart merge logic to preserve existing data during extraction
+- 2025-12-02: **Database Persistence** - All data now stored in PostgreSQL database instead of localStorage
+  - Added user_data and qa_pairs tables
+  - API endpoints for CRUD operations
+  - Chrome extension calls backend API for all data operations
+- 2025-12-02: **Removed AI Chat** - Simplified extension to 3 tabs (Auto-Fill, Smart Extract, My Data)
+- 2025-12-02: **Custom Q&A** - Moved Q&A creation to My Data tab for easier access
+- 2025-11-05: Initial project setup with Smart Extract and form auto-fill features
 
 ## Configuration
 
