@@ -16,7 +16,6 @@
       <button class="tab-btn active" data-tab="autofill">Auto-Fill</button>
       <button class="tab-btn" data-tab="extract">Smart Extract</button>
       <button class="tab-btn" data-tab="data">My Data</button>
-      <button class="tab-btn" data-tab="chat">AI Chat</button>
     </div>
 
     <div id="autofill-tab" class="tab-content active">
@@ -49,6 +48,20 @@ john.smith@gmail.com
         <div id="extract-status" class="status-message"></div>
         <div id="extracted-results" class="extracted-results">
           <div id="qa-section" class="qa-section"></div>
+        </div>
+        
+        <div class="custom-qa-section">
+          <h3>My Q&A Pairs</h3>
+          <p class="help-text">Create custom question-answer pairs for quick reference</p>
+          <div class="add-qa-form">
+            <input type="text" id="new-question" placeholder="Enter a question..." />
+            <textarea id="new-answer" placeholder="Enter the answer..."></textarea>
+            <button id="add-qa-btn" class="secondary-btn">
+              <span class="btn-icon">+</span>
+              Add Q&A
+            </button>
+          </div>
+          <div id="custom-qa-list" class="custom-qa-list"></div>
         </div>
       </div>
     </div>
@@ -100,26 +113,6 @@ john.smith@gmail.com
       </div>
     </div>
 
-    <div id="chat-tab" class="tab-content">
-      <div class="chat-container">
-        <div id="chat-messages" class="chat-messages">
-          <div class="chat-message bot">
-            <div class="message-content">
-              Hi! I'm your AI assistant. Ask me about your stored data or tell me to update it. For example: "What's my email?" or "Change my phone number to 555-1234"
-            </div>
-          </div>
-        </div>
-        <div class="chat-input-container">
-          <input type="text" id="chat-input" placeholder="Ask about or update your data..." />
-          <button id="send-chat-btn" class="send-btn">Send</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="api-key-section" class="api-key-section" style="display: none;">
-      <p class="warning-text">⚠️ OpenAI API key not configured</p>
-      <p class="help-text">Chat features require an API key. Add OPENAI_API_KEY to your environment.</p>
-    </div>
   </div>
   <script src="popup.js"></script>
 </body>

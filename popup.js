@@ -1,18 +1,19 @@
 const STORAGE_KEY = 'formFillerData';
-const OPENAI_API_KEY = 'OPENAI_API_KEY';
+const QA_STORAGE_KEY = 'formFillerQA';
 
 const tabs = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
 const fillFormBtn = document.getElementById('fill-form-btn');
 const saveDataBtn = document.getElementById('save-data-btn');
-const chatInput = document.getElementById('chat-input');
-const sendChatBtn = document.getElementById('send-chat-btn');
-const chatMessages = document.getElementById('chat-messages');
 const fillStatus = document.getElementById('fill-status');
 const extractBtn = document.getElementById('extract-btn');
 const dataDump = document.getElementById('data-dump');
 const extractStatus = document.getElementById('extract-status');
 const qaSection = document.getElementById('qa-section');
+const addQaBtn = document.getElementById('add-qa-btn');
+const newQuestionInput = document.getElementById('new-question');
+const newAnswerInput = document.getElementById('new-answer');
+const customQaList = document.getElementById('custom-qa-list');
 
 tabs.forEach(tab => {
   tab.addEventListener('click', () => {
@@ -94,63 +95,6 @@ async function fillCurrentForm() {
   }
 }
 
-async function sendChatMessage() {
-  const message = chatInput.value.trim();
-  if (!message) return;
-  
-  addChatMessage(message, 'user');
-  chatInput.value = '';
-  sendChatBtn.disabled = true;
-  
-  try {
-    const result = await chrome.storage.local.get([STORAGE_KEY]);
-    const userData = result[STORAGE_KEY] || {};
-    
-    const response = await fetch('http://localhost:3000/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: message,
-        userData: userData
-      })
-    });
-    
-    if (!response.ok) {
-      throw new Error('Failed to get response from chatbot');
-    }
-    
-    const data = await response.json();
-    
-    addChatMessage(data.reply, 'bot');
-    
-    if (data.updatedData) {
-      await chrome.storage.local.set({ [STORAGE_KEY]: data.updatedData });
-      await loadStoredData();
-    }
-  } catch (error) {
-    console.error('Chat error:', error);
-    addChatMessage('Sorry, I encountered an error. Make sure the backend server is running.', 'bot');
-  } finally {
-    sendChatBtn.disabled = false;
-    chatInput.focus();
-  }
-}
-
-function addChatMessage(text, sender) {
-  const messageDiv = document.createElement('div');
-  messageDiv.className = `chat-message ${sender}`;
-  
-  const contentDiv = document.createElement('div');
-  contentDiv.className = 'message-content';
-  contentDiv.textContent = text;
-  
-  messageDiv.appendChild(contentDiv);
-  chatMessages.appendChild(messageDiv);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
 async function extractDataFromText() {
   const textData = dataDump.value.trim();
   
@@ -203,13 +147,13 @@ async function extractDataFromText() {
       previewDiv.className = 'extracted-data-preview';
       if (updatedFields.length > 0) {
         previewDiv.innerHTML = `
-          <h4>✅ Data Extracted & Saved!</h4>
+          <h4>Data Extracted & Saved!</h4>
           <p>Updated ${updatedFields.length} field(s): ${updatedFields.join(', ')}</p>
           <p>Your existing data has been preserved.</p>
         `;
       } else {
         previewDiv.innerHTML = `
-          <h4>✅ Extraction Complete!</h4>
+          <h4>Extraction Complete!</h4>
           <p>No new data found or all fields already match.</p>
           <p>Your existing data remains unchanged.</p>
         `;
@@ -218,14 +162,28 @@ async function extractDataFromText() {
     }
     
     if (result.questions && result.questions.length > 0) {
+      const qaResult = await chrome.storage.local.get([QA_STORAGE_KEY]);
+      const existingQA = qaResult[QA_STORAGE_KEY] || [];
+      
       result.questions.forEach(qa => {
         const qaItem = document.createElement('div');
         qaItem.className = 'qa-item';
         qaItem.innerHTML = `
           <div class="qa-question">Q: ${qa.question}</div>
           <div class="qa-answer">A: ${qa.answer}</div>
+          <button class="save-qa-btn" data-question="${encodeURIComponent(qa.question)}" data-answer="${encodeURIComponent(qa.answer)}">Save to My Q&A</button>
         `;
         qaSection.appendChild(qaItem);
+      });
+      
+      document.querySelectorAll('.save-qa-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const question = decodeURIComponent(e.target.dataset.question);
+          const answer = decodeURIComponent(e.target.dataset.answer);
+          await addCustomQA(question, answer);
+          e.target.textContent = 'Saved!';
+          e.target.disabled = true;
+        });
       });
     }
     
@@ -249,15 +207,90 @@ function showExtractStatus(message, type) {
   }, 5000);
 }
 
+async function loadCustomQA() {
+  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
+  const qaList = result[QA_STORAGE_KEY] || [];
+  renderCustomQAList(qaList);
+}
+
+function renderCustomQAList(qaList) {
+  customQaList.innerHTML = '';
+  
+  if (qaList.length === 0) {
+    customQaList.innerHTML = '<p class="empty-qa-message">No custom Q&A pairs yet. Add one above or extract from text!</p>';
+    return;
+  }
+  
+  qaList.forEach((qa, index) => {
+    const qaItem = document.createElement('div');
+    qaItem.className = 'custom-qa-item';
+    qaItem.innerHTML = `
+      <div class="qa-content">
+        <div class="qa-question">Q: ${qa.question}</div>
+        <div class="qa-answer">A: ${qa.answer}</div>
+      </div>
+      <button class="delete-qa-btn" data-index="${index}" title="Delete this Q&A">×</button>
+    `;
+    customQaList.appendChild(qaItem);
+  });
+  
+  document.querySelectorAll('.delete-qa-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const index = parseInt(e.target.dataset.index);
+      await deleteCustomQA(index);
+    });
+  });
+}
+
+async function addCustomQA(question, answer) {
+  if (!question || !answer) {
+    showExtractStatus('Please enter both a question and answer.', 'error');
+    return;
+  }
+  
+  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
+  const qaList = result[QA_STORAGE_KEY] || [];
+  
+  qaList.push({ question, answer, createdAt: Date.now() });
+  
+  await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
+  await loadCustomQA();
+  
+  newQuestionInput.value = '';
+  newAnswerInput.value = '';
+  
+  showExtractStatus('Q&A pair added successfully!', 'success');
+}
+
+async function deleteCustomQA(index) {
+  const result = await chrome.storage.local.get([QA_STORAGE_KEY]);
+  const qaList = result[QA_STORAGE_KEY] || [];
+  
+  qaList.splice(index, 1);
+  
+  await chrome.storage.local.set({ [QA_STORAGE_KEY]: qaList });
+  await loadCustomQA();
+  
+  showExtractStatus('Q&A pair deleted.', 'success');
+}
+
+function handleAddQA() {
+  const question = newQuestionInput.value.trim();
+  const answer = newAnswerInput.value.trim();
+  addCustomQA(question, answer);
+}
+
 fillFormBtn.addEventListener('click', fillCurrentForm);
 saveDataBtn.addEventListener('click', saveData);
-sendChatBtn.addEventListener('click', sendChatMessage);
 extractBtn.addEventListener('click', extractDataFromText);
+addQaBtn.addEventListener('click', handleAddQA);
 
-chatInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter' && !sendChatBtn.disabled) {
-    sendChatMessage();
+newAnswerInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleAddQA();
   }
 });
 
 loadStoredData();
+loadCustomQA();

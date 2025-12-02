@@ -1,21 +1,20 @@
 # AI Form Filler Chrome Extension
 
 ## Project Overview
-An AI-powered Chrome extension that automatically fills online forms using pre-stored user data. Includes an integrated AI chatbot for natural language data management.
+An AI-powered Chrome extension that automatically fills online forms using pre-stored user data. Features smart data extraction from text and custom Q&A management.
 
 ## Architecture
 
 ### Components
 1. **Chrome Extension** (Manifest V3)
    - `manifest.json`: Extension configuration
-   - `popup.html/js`: User interface with 4 tabs (Auto-Fill, Smart Extract, My Data, AI Chat)
+   - `popup.html/js`: User interface with 3 tabs (Auto-Fill, Smart Extract, My Data)
    - `content.js`: Form detection, auto-fill logic with smart dropdown/radio support
    - `background.js`: Service worker for message handling
    - `styles.css`: Modern, gradient-based UI styling
 
 2. **Backend Server** (Node.js + Express)
-   - `server.js`: API endpoints for chatbot and data extraction
-   - `/chat`: Conversational data queries and updates
+   - `server.js`: API endpoint for data extraction
    - `/extract`: LLM-powered data extraction with Q&A generation
    - Integrates with OpenAI GPT-4o-mini
    - Runs on port 3000
@@ -23,7 +22,7 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
 ### Data Flow
 1. User stores personal data in extension popup → Chrome Storage API
 2. User clicks "Fill Form" → Content script detects fields → Auto-fills with stored data
-3. User chats with AI → Request to backend → OpenAI API → Response with data updates
+3. User pastes text in Smart Extract → Request to backend → OpenAI API → Extracts structured data and Q&A
 
 ## Recent Changes
 - 2025-11-05: Initial project setup
@@ -67,12 +66,12 @@ An AI-powered Chrome extension that automatically fills online forms using pre-s
 - Intelligent field matching with fuzzy search for dropdowns
 - Radio button auto-selection based on labels
 - State abbreviation conversion (e.g., California → CA)
-- AI chatbot for data queries and updates
+- Custom Q&A pair creation and management
 - Q&A generation from extracted data
 - Smart merge logic (preserves existing data)
 - Visual feedback with field highlighting
 - Secure local data storage
-- Modern gradient UI design with 4 tabs
+- Modern gradient UI design with 3 tabs
 
 ## Future Enhancements
 - Multiple user profiles
