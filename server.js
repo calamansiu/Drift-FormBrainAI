@@ -139,49 +139,64 @@ app.post('/extract', async (req, res) => {
       });
     }
 
-    const extractionPrompt = `You are a data extraction assistant. Analyze the following text and extract structured personal information.
+    const extractionPrompt = `You are an expert data extraction assistant. Your job is to carefully analyze text and extract ALL personal and professional information.
 
-Text to analyze:
+TEXT TO ANALYZE:
+"""
 ${textData}
+"""
 
-Extract the following fields if present:
-- fullName: Person's full name
-- email: Email address
-- phone: Phone number
+EXTRACTION RULES:
+1. Extract EVERY piece of information found, even if labels are informal
+2. Look for URLs anywhere in the text - they are critical to capture
+3. Parse common formats: "Label: Value", "Label Value", bullet points, etc.
+4. For phone numbers, preserve the original format including country codes
+
+FIELDS TO EXTRACT:
+- fullName: Full name (first + last name combined)
+- firstName: First name only
+- lastName: Last name only  
+- email: Email address (anything with @)
+- phone: Phone/mobile number (with country code if present)
 - address: Street address
 - city: City name
-- state: State or province
-- zip: Zip or postal code
+- state: State, province, or region
+- zip: Zip/postal code
 - country: Country name
-- company: Company or organization name
-- jobTitle: Job title or position
-- linkedinUrl: LinkedIn profile URL (any URL containing linkedin.com)
-- websiteUrl: Personal website or portfolio URL
+- company: Company, organization, or employer name
+- jobTitle: Job title, role, or position
+
+SOCIAL & WEB PROFILES (capture exact URLs):
+- linkedinUrl: Any linkedin.com URL (profile, company page, etc.)
+- websiteUrl: Personal website or portfolio
 - twitterUrl: Twitter/X profile URL
 - githubUrl: GitHub profile URL
+- otherUrls: Any other URLs found
 
-IMPORTANT: Generate Q&A pairs for ALL extracted data, including:
-- Each social media profile or URL found (LinkedIn, Twitter, GitHub, website)
-- Contact information (email, phone)
-- Professional details (company, job title)
-- Location details
+GENERATE Q&A PAIRS:
+Create a question-answer pair for EACH extracted field. Examples:
+- "What is their LinkedIn?" → "[exact URL]"
+- "What is their phone number?" → "[phone with country code]"
+- "What company do they work for?" → "[company name]"
+- "What is their job title?" → "[title]"
 
-Respond with a JSON object in this exact format:
+RESPONSE FORMAT (valid JSON only):
 {
   "extractedData": {
-    "fullName": "...",
-    "email": "...",
-    "linkedinUrl": "...",
-    ...
+    "fullName": "John Smith",
+    "email": "john@example.com",
+    "linkedinUrl": "https://linkedin.com/in/johnsmith",
+    ...only include fields that have values...
   },
   "questions": [
-    {"question": "What is their email?", "answer": "..."},
-    {"question": "What is their LinkedIn profile?", "answer": "https://..."},
-    {"question": "Where do they work?", "answer": "..."}
+    {"question": "What is their full name?", "answer": "John Smith"},
+    {"question": "What is their email address?", "answer": "john@example.com"},
+    {"question": "What is their LinkedIn profile?", "answer": "https://linkedin.com/in/johnsmith"},
+    ...one Q&A for each extracted field...
   ]
 }
 
-Only include fields that you find in the text. Leave out fields that aren't present. Make sure to capture ALL URLs found in the text.`;
+CRITICAL: Capture ALL URLs found in the text, especially LinkedIn profiles. Every URL should become a Q&A pair.`;
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
