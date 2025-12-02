@@ -155,23 +155,33 @@ Extract the following fields if present:
 - country: Country name
 - company: Company or organization name
 - jobTitle: Job title or position
+- linkedinUrl: LinkedIn profile URL (any URL containing linkedin.com)
+- websiteUrl: Personal website or portfolio URL
+- twitterUrl: Twitter/X profile URL
+- githubUrl: GitHub profile URL
 
-Also, generate 3-5 common questions that someone might ask about this person based on the extracted data, and provide answers based on the text.
+IMPORTANT: Generate Q&A pairs for ALL extracted data, including:
+- Each social media profile or URL found (LinkedIn, Twitter, GitHub, website)
+- Contact information (email, phone)
+- Professional details (company, job title)
+- Location details
 
 Respond with a JSON object in this exact format:
 {
   "extractedData": {
     "fullName": "...",
     "email": "...",
+    "linkedinUrl": "...",
     ...
   },
   "questions": [
     {"question": "What is their email?", "answer": "..."},
+    {"question": "What is their LinkedIn profile?", "answer": "https://..."},
     {"question": "Where do they work?", "answer": "..."}
   ]
 }
 
-Only include fields that you find in the text. Leave out fields that aren't present.`;
+Only include fields that you find in the text. Leave out fields that aren't present. Make sure to capture ALL URLs found in the text.`;
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
