@@ -176,21 +176,30 @@ Only include fields that you find in the text. Leave out fields that aren't pres
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: 'You are a data extraction assistant. Respond only with valid JSON.' },
+        { role: 'system', content: 'You are a data extraction assistant. Always respond with valid JSON only, no markdown or extra text.' },
         { role: 'user', content: extractionPrompt }
       ],
       temperature: 0.3,
-      max_tokens: 1000
+      max_tokens: 1000,
+      response_format: { type: "json_object" }
     });
 
     const aiResponse = completion.choices[0].message.content;
     
-    const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      throw new Error('No JSON found in response');
+    let result;
+    try {
+      result = JSON.parse(aiResponse);
+    } catch (parseError) {
+      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('No valid JSON found in response');
+      }
+      const cleanedJson = jsonMatch[0]
+        .replace(/[\x00-\x1F\x7F]/g, ' ')
+        .replace(/,\s*}/g, '}')
+        .replace(/,\s*]/g, ']');
+      result = JSON.parse(cleanedJson);
     }
-
-    const result = JSON.parse(jsonMatch[0]);
     
     if (result.extractedData) {
       const [existing] = await db.select().from(userData).limit(1);
