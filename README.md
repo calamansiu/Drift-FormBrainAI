@@ -17,7 +17,6 @@ An intelligent Chrome extension that automatically fills online forms using your
 - **Auto-Fill Tab**: One-click button to fill forms on the current page
 - **Smart Extract Tab**: Paste any text (resume, bio, email signature) and AI extracts structured data automatically
 - **My Data Tab**: Manage your personal information (name, email, phone, address, etc.)
-- **AI Chat Tab**: Chat with the AI to query or update your stored data
 
 ## Installation
 
@@ -191,10 +190,6 @@ The chatbot uses OpenAI's GPT-4o-mini model to:
 - Form validation warnings
 - Browser sync across devices
 
-## License
-
-MIT License - Feel free to use and modify as needed!
-
 ## Support
 
 For issues or questions:
@@ -203,5 +198,3 @@ For issues or questions:
 3. Ensure all dependencies are installed correctly
 
 ---
-
-Made with ❤️ using Replit
