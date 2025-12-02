@@ -10,6 +10,7 @@
   <div class="container">
     <header>
       <h1>🤖 AI Form Filler</h1>
+      <button id="settings-btn" class="settings-btn" title="Settings">⚙️</button>
     </header>
 
     <div class="tabs">
@@ -95,26 +96,72 @@ john.smith@gmail.com
           <label>Job Title</label>
           <input type="text" id="job-title" placeholder="Software Engineer">
         </div>
+        <button id="add-qa-btn" class="secondary-btn add-qa-trigger">
+          <span class="btn-icon">+</span>
+          Add New Q&A Pair
+        </button>
         <button id="save-data-btn" class="primary-btn">Save Data</button>
         <div id="data-status" class="status-message"></div>
       </div>
       
       <div class="custom-qa-section">
         <h3>My Q&A Pairs</h3>
-        <p class="help-text">Create custom question-answer pairs for quick reference</p>
-        <div class="add-qa-form">
-          <input type="text" id="new-question" placeholder="Enter a question..." />
-          <textarea id="new-answer" placeholder="Enter the answer..."></textarea>
-          <button id="add-qa-btn" class="secondary-btn">
-            <span class="btn-icon">+</span>
-            Add Q&A
-          </button>
-        </div>
         <div id="custom-qa-list" class="custom-qa-list"></div>
       </div>
     </div>
 
   </div>
+
+  <!-- Q&A Modal -->
+  <div id="qa-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add New Q&A Pair</h3>
+        <button id="close-modal-btn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Question</label>
+          <input type="text" id="new-question" placeholder="e.g., What is my LinkedIn profile?">
+        </div>
+        <div class="form-group">
+          <label>Answer</label>
+          <textarea id="new-answer" placeholder="e.g., linkedin.com/in/yourprofile"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-qa-btn" class="secondary-btn">Cancel</button>
+        <button id="save-qa-btn" class="primary-btn">Save Q&A</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Settings</h3>
+        <button id="close-settings-btn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h4>🔑 OpenAI API Key</h4>
+          <p class="settings-info">The Smart Extract feature requires an OpenAI API key. This key is configured on the server side for security.</p>
+          <p class="settings-info">To set up your API key:</p>
+          <ol class="settings-steps">
+            <li>Go to <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a></li>
+            <li>Create a new API key</li>
+            <li>Add it to your Replit Secrets as <code>OPENAI_API_KEY</code></li>
+          </ol>
+          <div id="api-status" class="api-status"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="close-settings-footer-btn" class="primary-btn">Got it</button>
+      </div>
+    </div>
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>

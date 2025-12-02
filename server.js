@@ -37,7 +37,7 @@ const qaPairs = pgTable('qa_pairs', {
 });
 
 const app = express();
-const PORT = 3000;
+const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
@@ -231,9 +231,5 @@ app.get('/health', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`AI Form Filler server running on http://0.0.0.0:${PORT}`);
   console.log(`Health check: http://0.0.0.0:${PORT}/health`);
-  
-  if (!process.env.OPENAI_API_KEY) {
-    console.warn('\n⚠️  WARNING: OPENAI_API_KEY is not set!');
-    console.warn('The Smart Extract feature will not work until you add the API key to your environment.\n');
-  }
+  console.log(`OpenAI API Key: ${process.env.OPENAI_API_KEY ? 'Configured' : 'NOT SET'}`);
 });

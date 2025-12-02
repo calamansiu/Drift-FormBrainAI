@@ -10,10 +10,21 @@ const extractBtn = document.getElementById('extract-btn');
 const dataDump = document.getElementById('data-dump');
 const extractStatus = document.getElementById('extract-status');
 const qaSection = document.getElementById('qa-section');
+const customQaList = document.getElementById('custom-qa-list');
+
+const qaModal = document.getElementById('qa-modal');
+const settingsModal = document.getElementById('settings-modal');
 const addQaBtn = document.getElementById('add-qa-btn');
+const closeModalBtn = document.getElementById('close-modal-btn');
+const cancelQaBtn = document.getElementById('cancel-qa-btn');
+const saveQaBtn = document.getElementById('save-qa-btn');
 const newQuestionInput = document.getElementById('new-question');
 const newAnswerInput = document.getElementById('new-answer');
-const customQaList = document.getElementById('custom-qa-list');
+
+const settingsBtn = document.getElementById('settings-btn');
+const closeSettingsBtn = document.getElementById('close-settings-btn');
+const closeSettingsFooterBtn = document.getElementById('close-settings-footer-btn');
+const apiStatusDiv = document.getElementById('api-status');
 
 tabs.forEach(tab => {
   tab.addEventListener('click', () => {
@@ -26,6 +37,42 @@ tabs.forEach(tab => {
     document.getElementById(`${targetTab}-tab`).classList.add('active');
   });
 });
+
+function openQaModal() {
+  qaModal.classList.add('active');
+  newQuestionInput.value = '';
+  newAnswerInput.value = '';
+  newQuestionInput.focus();
+}
+
+function closeQaModal() {
+  qaModal.classList.remove('active');
+}
+
+function openSettingsModal() {
+  settingsModal.classList.add('active');
+  checkApiStatus();
+}
+
+function closeSettingsModal() {
+  settingsModal.classList.remove('active');
+}
+
+async function checkApiStatus() {
+  try {
+    const response = await fetch(`${API_BASE}/health`);
+    if (response.ok) {
+      const data = await response.json();
+      apiStatusDiv.textContent = '✓ Server connected. Smart Extract is ready to use.';
+      apiStatusDiv.className = 'api-status configured';
+    } else {
+      throw new Error('Server not responding');
+    }
+  } catch (error) {
+    apiStatusDiv.textContent = '⚠ Cannot connect to server. Please check if it is running.';
+    apiStatusDiv.className = 'api-status not-configured';
+  }
+}
 
 async function loadStoredData() {
   try {
@@ -179,7 +226,7 @@ async function extractDataFromText() {
     showExtractStatus('Data extracted successfully!', 'success');
   } catch (error) {
     console.error('Extract error:', error);
-    showExtractStatus(error.message || 'Error extracting data. Make sure the backend server is running.', 'error');
+    showExtractStatus(error.message || 'Error extracting data. Check Settings for API key info.', 'error');
   } finally {
     extractBtn.disabled = false;
     extractBtn.innerHTML = '<span class="btn-icon">🧠</span> Extract Data';
@@ -222,7 +269,7 @@ function renderCustomQAList(qaList) {
   customQaList.innerHTML = '';
   
   if (qaList.length === 0) {
-    customQaList.innerHTML = '<p class="empty-qa-message">No custom Q&A pairs yet. Add one above or extract from text!</p>';
+    customQaList.innerHTML = '<p class="empty-qa-message">No Q&A pairs yet. Click "Add New Q&A Pair" above to create one!</p>';
     return;
   }
   
@@ -269,8 +316,7 @@ async function addCustomQA(question, answer, fromExtract = false) {
     await loadCustomQA();
     
     if (!fromExtract) {
-      newQuestionInput.value = '';
-      newAnswerInput.value = '';
+      closeQaModal();
       showDataStatus('Q&A pair added!', 'success');
     }
   } catch (error) {
@@ -299,23 +345,39 @@ async function deleteCustomQA(id) {
   }
 }
 
-function handleAddQA() {
+function handleSaveQA() {
   const question = newQuestionInput.value.trim();
   const answer = newAnswerInput.value.trim();
   addCustomQA(question, answer);
 }
 
-fillFormBtn.addEventListener('click', fillCurrentForm);
-saveDataBtn.addEventListener('click', saveData);
-extractBtn.addEventListener('click', extractDataFromText);
-addQaBtn.addEventListener('click', handleAddQA);
+addQaBtn.addEventListener('click', openQaModal);
+closeModalBtn.addEventListener('click', closeQaModal);
+cancelQaBtn.addEventListener('click', closeQaModal);
+saveQaBtn.addEventListener('click', handleSaveQA);
+
+settingsBtn.addEventListener('click', openSettingsModal);
+closeSettingsBtn.addEventListener('click', closeSettingsModal);
+closeSettingsFooterBtn.addEventListener('click', closeSettingsModal);
+
+qaModal.addEventListener('click', (e) => {
+  if (e.target === qaModal) closeQaModal();
+});
+
+settingsModal.addEventListener('click', (e) => {
+  if (e.target === settingsModal) closeSettingsModal();
+});
 
 newAnswerInput.addEventListener('keypress', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    handleAddQA();
+    handleSaveQA();
   }
 });
+
+fillFormBtn.addEventListener('click', fillCurrentForm);
+saveDataBtn.addEventListener('click', saveData);
+extractBtn.addEventListener('click', extractDataFromText);
 
 loadStoredData();
 loadCustomQA();

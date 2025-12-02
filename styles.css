@@ -22,11 +22,31 @@ header {
   color: white;
   padding: 20px;
   text-align: center;
+  position: relative;
 }
 
 header h1 {
   font-size: 20px;
   font-weight: 600;
+}
+
+.settings-btn {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.2);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.2s;
+}
+
+.settings-btn:hover {
+  background: rgba(255,255,255,0.3);
 }
 
 .tabs {
@@ -444,4 +464,147 @@ header h1 {
 
 .custom-qa-list::-webkit-scrollbar-thumb:hover {
   background: #555;
+}
+
+.add-qa-trigger {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 350px;
+  max-height: 90%;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.modal-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.close-btn:hover {
+  opacity: 1;
+}
+
+.modal-body {
+  padding: 20px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.modal-body .form-group {
+  margin-bottom: 16px;
+}
+
+.modal-body .form-group:last-child {
+  margin-bottom: 0;
+}
+
+.modal-body textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px;
+  background: #f9f9f9;
+  border-top: 1px solid #e0e0e0;
+}
+
+.modal-footer button {
+  flex: 1;
+}
+
+.settings-section h4 {
+  margin-bottom: 12px;
+  color: #333;
+}
+
+.settings-info {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.settings-steps {
+  font-size: 13px;
+  color: #666;
+  padding-left: 20px;
+  margin-bottom: 16px;
+}
+
+.settings-steps li {
+  margin-bottom: 6px;
+}
+
+.settings-steps a {
+  color: #667eea;
+}
+
+.settings-steps code {
+  background: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.api-status {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.api-status.configured {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.api-status.not-configured {
+  background: #fff3e0;
+  color: #e65100;
 }
