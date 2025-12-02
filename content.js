@@ -9,17 +9,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 function fillFormFields(data) {
   const fieldMappings = {
     fullName: ['name', 'full-name', 'fullname', 'full_name', 'username', 'user-name', 'contact-name', 'your-name', 'realname', 'displayname', 'nickname'],
-    firstName: ['first-name', 'firstname', 'first_name', 'fname', 'given-name', 'givenname'],
-    lastName: ['last-name', 'lastname', 'last_name', 'lname', 'surname', 'family-name', 'familyname'],
+    firstName: ['first-name', 'firstname', 'first_name', 'fname', 'given-name', 'givenname', 'first name'],
+    lastName: ['last-name', 'lastname', 'last_name', 'lname', 'surname', 'family-name', 'familyname', 'last name'],
     email: ['email', 'e-mail', 'mail', 'email-address', 'user-email', 'emailaddress', 'work-email', 'workemail', 'contact-email'],
-    phone: ['phone', 'telephone', 'tel', 'mobile', 'phone-number', 'contact-number', 'phonenumber', 'cell', 'cellphone', 'work-phone', 'workphone', 'contact'],
+    phone: ['phone', 'telephone', 'tel', 'mobile', 'phone-number', 'contact-number', 'phonenumber', 'cell', 'cellphone', 'work-phone', 'workphone', 'mobilephone', 'mobile phone'],
     address: ['address', 'street', 'address-line-1', 'address1', 'street-address', 'addressline1', 'addr', 'location'],
     city: ['city', 'town', 'locality', 'suburb'],
     state: ['state', 'province', 'region', 'county', 'prefecture', 'district'],
     zip: ['zip', 'postal', 'postcode', 'postal-code', 'zipcode', 'zip-code', 'postalcode'],
     country: ['country', 'nation', 'country-name', 'countryname', 'region-country'],
     company: ['company', 'organization', 'organisation', 'employer', 'company-name', 'companyname', 'org', 'business', 'firm', 'workplace', 'employer-name'],
-    jobTitle: ['job-title', 'title', 'position', 'role', 'occupation', 'jobtitle', 'job_title', 'designation', 'job-role', 'profession']
+    jobTitle: ['job-title', 'jobtitle', 'job_title', 'position', 'role', 'occupation', 'designation', 'job-role', 'profession', 'job title'],
+    websiteUrl: ['website', 'website-url', 'websiteurl', 'url', 'web', 'homepage', 'site', 'company-website', 'companywebsite', 'company website']
   };
 
   if (data.fullName && !data.firstName && !data.lastName) {
@@ -43,25 +44,31 @@ function fillFormFields(data) {
 
     const labelText = getLabelText(input);
     
-    const fieldIdentifiers = [
-      input.name?.toLowerCase(),
-      input.id?.toLowerCase(),
-      input.placeholder?.toLowerCase(),
-      input.getAttribute('aria-label')?.toLowerCase(),
-      input.autocomplete?.toLowerCase(),
-      input.getAttribute('data-field')?.toLowerCase(),
-      input.getAttribute('data-name')?.toLowerCase(),
-      input.className?.toLowerCase(),
+    const rawIdentifiers = [
+      input.name,
+      input.id,
+      input.placeholder,
+      input.getAttribute('aria-label'),
+      input.autocomplete,
+      input.getAttribute('data-field'),
+      input.getAttribute('data-name'),
+      input.className,
       labelText
     ].filter(Boolean);
+    
+    const normalizedIdentifiers = rawIdentifiers.map(id => normalizeForMatching(id));
+    const lowerIdentifiers = rawIdentifiers.map(id => id.toLowerCase());
 
     for (const [dataKey, patterns] of Object.entries(fieldMappings)) {
       if (data[dataKey]) {
-        const matched = patterns.some(pattern => 
-          fieldIdentifiers.some(identifier => 
+        const matched = patterns.some(pattern => {
+          const normalizedPattern = normalizeForMatching(pattern);
+          return normalizedIdentifiers.some(identifier => 
+            identifier.includes(normalizedPattern) || normalizedPattern.includes(identifier)
+          ) || lowerIdentifiers.some(identifier =>
             identifier.includes(pattern) || pattern.includes(identifier)
-          )
-        );
+          );
+        });
 
         if (matched) {
           const value = data[dataKey];
@@ -152,37 +159,58 @@ function fillFormFields(data) {
 }
 
 function getLabelText(input) {
-  if (input.labels && input.labels.length > 0) {
-    return input.labels[0].textContent.toLowerCase().trim();
-  }
+  let labelText = '';
   
-  if (input.id) {
+  if (input.labels && input.labels.length > 0) {
+    labelText = input.labels[0].textContent;
+  } else if (input.id) {
     const label = document.querySelector(`label[for="${input.id}"]`);
     if (label) {
-      return label.textContent.toLowerCase().trim();
+      labelText = label.textContent;
     }
   }
   
-  let parent = input.parentElement;
-  for (let i = 0; i < 3 && parent; i++) {
-    const label = parent.querySelector('label');
-    if (label && !label.htmlFor) {
-      return label.textContent.toLowerCase().trim();
+  if (!labelText) {
+    let parent = input.parentElement;
+    for (let i = 0; i < 4 && parent; i++) {
+      const label = parent.querySelector('label, .label, [class*="label"]');
+      if (label) {
+        labelText = label.textContent;
+        break;
+      }
+      
+      const spans = parent.querySelectorAll('span, div');
+      for (const el of spans) {
+        const text = el.textContent?.trim();
+        if (text && text.length < 30 && text.length > 2) {
+          labelText = text;
+          break;
+        }
+      }
+      if (labelText) break;
+      parent = parent.parentElement;
     }
-    
-    const text = parent.textContent?.toLowerCase().trim();
-    if (text && text.length < 50) {
-      return text;
-    }
-    parent = parent.parentElement;
   }
   
-  const prevSibling = input.previousElementSibling;
-  if (prevSibling && (prevSibling.tagName === 'LABEL' || prevSibling.tagName === 'SPAN' || prevSibling.tagName === 'DIV')) {
-    return prevSibling.textContent.toLowerCase().trim();
+  if (!labelText) {
+    const prevSibling = input.previousElementSibling;
+    if (prevSibling) {
+      labelText = prevSibling.textContent;
+    }
   }
   
-  return '';
+  return labelText
+    .toLowerCase()
+    .replace(/\*/g, '')
+    .replace(/[:\s]+/g, ' ')
+    .trim();
+}
+
+function normalizeForMatching(text) {
+  return text
+    .toLowerCase()
+    .replace(/[-_\s]+/g, '')
+    .replace(/[^a-z0-9]/g, '');
 }
 
 function highlightField(element) {
